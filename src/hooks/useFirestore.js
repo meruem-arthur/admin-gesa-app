@@ -71,6 +71,15 @@ export const addEvent  = d => addDoc(collection(db, 'events'), {
   featured: d.featured || false,
   imageUrl: d.imageUrl || '',   // the flyer; the app's Events screen displays it
 })
+// Only touches imageUrl when one is passed (a new flyer, or '' to remove it),
+// so editing the text of an event never wipes its existing flyer.
+export const updateEvent = (id, d) => updateItem('events', id, {
+  title: d.title, description: d.description || '',
+  date: Timestamp.fromDate(new Date(d.date)),
+  location: d.location || '', tag: d.tag || 'General',
+  featured: d.featured || false,
+  ...(d.imageUrl !== undefined ? { imageUrl: d.imageUrl } : {}),
+})
 export const deleteEvent = id => deleteItem('events', id)
 
 // ─── Announcements ────────────────────────────────────────────────────────────
