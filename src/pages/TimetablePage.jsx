@@ -7,11 +7,20 @@ import { db } from '../firebase'
 import { useToast } from '../hooks/useToast.js'
 
 // ── Course code → level mapping ────────────────────────────────────────────────
+const ROMAN_LEVEL = { I: 100, II: 200, III: 300, IV: 400 }
+
 function getLevel(text) {
   const t = text.toUpperCase().trim()
-  if (/RT\s*132/.test(t)) return 200
-  if (/RT\s*134/.test(t)) return 300
-  if (/RT\s*136/.test(t)) return 400
+  // Railway Technology (RT) courses are taught to several departments and name the
+  // class in brackets, e.g. "RT 133 (GM III)" = GM level 300. The RT code number does
+  // NOT give the level, so read the bracket first.
+  if (/(?<![A-Z])RT\s*\d{3}/.test(t)) {
+    const cls = t.match(/\(\s*GM\s*(IV|III|II|I)\s*\)/)
+    if (cls) return ROMAN_LEVEL[cls[1]]
+    // No bracket: RT 131/132 = 200, 133/134 = 300, 135/136 = 400 (odd in sem 1, even in sem 2)
+    const last = t.match(/(?<![A-Z])RT\s*13(\d)/)
+    if (last && +last[1] >= 1 && +last[1] <= 6) return 200 + 100 * Math.floor((+last[1] - 1) / 2)
+  }
   let m = t.match(/(?<![A-Z])GM\s*(?:\/[A-Z]+\s*)*(\d)/)
   if (m) return parseInt(m[1]) * 100
   m = t.match(/[A-Z]+\/GM\s*(\d)/)
@@ -24,13 +33,13 @@ function isGM(val) {
   const t = String(val).toUpperCase().trim()
   return /(?<![A-Z])GM(?![A-Z])/.test(t) ||
          /[A-Z]+\/GM\s*\d/.test(t) ||
-         /RT\s*1[3-4]\d.*GM/.test(t)
+         /RT\s*\d{3}.*\(\s*GM\s*(?:IV|III|II|I)\s*\)/.test(t)
 }
 
 function extractCode(raw) {
   const t = raw.toUpperCase().trim()
-  const rt = t.match(/RT\s*1\d{2}/)
-  if (rt && t.includes('GM')) return rt[0].replace(/\s+/, ' ').trim()
+  const rt = t.match(/(?<![A-Z])RT\s*(\d{3})/)
+  if (rt && t.includes('GM')) return `RT ${rt[1]}`
   const m = t.match(/([A-Z]{2,3}(?:\/[A-Z]{2,3})*)\s+(\d{3})/)
   if (m) return `${m[1]} ${m[2]}`
   return t.slice(0, 20).trim()
@@ -146,8 +155,14 @@ async function parseTimetableExcel(file, courseMap, semesterNum) {
           ''
 
         // Extract lecturer (text after course code digits)
-        const lecMatch = valStr.match(/\d{3}[^A-Z\d]*([A-Za-z].*)/i)
-        const lecturer = lecMatch ? lecMatch[1].trim().slice(0, 50) : ''
+        // The cell is "CODE (tag)\nLECTURER": take the lines after the first. Fall back to
+        // the text after the digits when everything is on one line.
+        const lines = valStr.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+        let lecturer = lines.slice(1).join(' ').slice(0, 50)
+        if (!lecturer) {
+          const lecMatch = valStr.match(/\d{3}[^A-Z\d]*([A-Za-z].*)/i)
+          lecturer = lecMatch ? lecMatch[1].trim().slice(0, 50) : ''
+        }
 
         slots.push({
           day,
