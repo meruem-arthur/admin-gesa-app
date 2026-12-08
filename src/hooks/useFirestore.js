@@ -66,7 +66,7 @@ export const deleteLecturer = id => deleteItem('lecturers', id)
 export const getEvents = () => fetchCollection('events', orderBy('date', 'asc'))
 export const addEvent  = d => addDoc(collection(db, 'events'), {
   title: d.title, description: d.description || '',
-  date: Timestamp.fromDate(new Date(d.date)),
+  date: d.dateTBA ? null : Timestamp.fromDate(new Date(d.date)),
   location: d.location || '', tag: d.tag || 'General',
   featured: d.featured || false,
   imageUrl: d.imageUrl || '',   // the flyer; the app's Events screen displays it
@@ -75,7 +75,7 @@ export const addEvent  = d => addDoc(collection(db, 'events'), {
 // so editing the text of an event never wipes its existing flyer.
 export const updateEvent = (id, d) => updateItem('events', id, {
   title: d.title, description: d.description || '',
-  date: Timestamp.fromDate(new Date(d.date)),
+  date: d.dateTBA ? null : Timestamp.fromDate(new Date(d.date)),
   location: d.location || '', tag: d.tag || 'General',
   featured: d.featured || false,
   ...(d.imageUrl !== undefined ? { imageUrl: d.imageUrl } : {}),

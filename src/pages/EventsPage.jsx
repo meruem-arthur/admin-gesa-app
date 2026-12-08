@@ -4,7 +4,7 @@ import { uploadPhoto } from '../cloudinary'
 import { useToast } from '../hooks/useToast'
 
 const TAGS  = ['General', 'Academic', 'Formal', 'Social', 'Trip']
-const EMPTY = { title: '', description: '', date: '', location: '', tag: 'General', featured: false }
+const EMPTY = { title: '', description: '', date: '', location: '', tag: 'General', featured: false, dateTBA: false }
 
 function fmtDate(val) {
   if (!val) return ''
@@ -55,7 +55,7 @@ export default function EventsPage() {
     setEditingId(ev.id)
     setForm({
       title: ev.title || '', description: ev.description || '',
-      date: toInputDate(ev.date), location: ev.location || '',
+      date: ev.date ? toInputDate(ev.date) : '', dateTBA: !ev.date, location: ev.location || '',
       tag: ev.tag || 'General', featured: !!ev.featured,
     })
     setExistingImageUrl(ev.imageUrl || '')
@@ -66,8 +66,8 @@ export default function EventsPage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!form.title || !form.date) return show('Fill title and date', 'error')
-    if (isNaN(new Date(form.date))) return show('Date format should look like 2026-11-14T13:00:00Z', 'error')
+    if (!form.title || (!form.dateTBA && !form.date)) return show('Fill title and date', 'error')
+    if (!form.dateTBA && isNaN(new Date(form.date))) return show('Date format should look like 2026-11-14T13:00:00Z', 'error')
     setSaving(true)
     try {
       // imageUrl stays undefined when editing and nothing about the flyer changed,
@@ -103,8 +103,8 @@ export default function EventsPage() {
   }
 
   const now      = new Date()
-  const upcoming = list.filter(e => (e.date?.toDate ? e.date.toDate() : new Date(e.date)) >= now)
-  const past     = list.filter(e => (e.date?.toDate ? e.date.toDate() : new Date(e.date)) < now)
+  const upcoming = list.filter(e => !e.date || (e.date?.toDate ? e.date.toDate() : new Date(e.date)) >= now)
+  const past     = list.filter(e => e.date && (e.date.toDate ? e.date.toDate() : new Date(e.date)) < now)
 
   return (
     <div>
@@ -121,8 +121,12 @@ export default function EventsPage() {
           <div className="form-row">
             <div className="form-group">
               <label>Date & Time *</label>
-              <input value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} placeholder="e.g. 2025-06-01T10:00:00Z" />
+              <input value={form.dateTBA ? '' : form.date} disabled={form.dateTBA} onChange={e=>setForm(f=>({...f,date:e.target.value}))} placeholder="e.g. 2025-06-01T10:00:00Z" />
               <small style={{color:'var(--dim)',fontSize:11}}>Format: YYYY-MM-DDTHH:MM:SSZ</small>
+              <label style={{display:'flex',alignItems:'center',gap:8,marginTop:8,textTransform:'none'}}>
+                <input type="checkbox" checked={form.dateTBA} onChange={e=>setForm(f=>({...f,dateTBA:e.target.checked}))} style={{width:'auto'}} />
+                Date to be announced
+              </label>
             </div>
             <div className="form-group">
               <label>Tag</label>
@@ -208,7 +212,7 @@ export default function EventsPage() {
                         : <span style={{color:'var(--dim)',fontSize:11}}>No flyer</span>}
                     </td>
                     <td style={{fontWeight:600}}>{ev.title}{ev.featured && <span className="badge badge-gold" style={{marginLeft:8}}>Featured</span>}</td>
-                    <td style={{color:'var(--gold2)',fontSize:12}}>{fmtDate(ev.date)}</td>
+                    <td style={{color:'var(--gold2)',fontSize:12}}>{ev.date ? fmtDate(ev.date) : 'Date TBA'}</td>
                     <td style={{color:'var(--muted)',fontSize:12}}>{ev.location}</td>
                     <td><span className="badge badge-purple">{ev.tag}</span></td>
                     <td style={{display:'flex',gap:6}}>
@@ -232,7 +236,7 @@ export default function EventsPage() {
               {past.map(ev=>(
                 <tr key={ev.id}>
                   <td style={{color:'var(--muted)'}}>{ev.title}</td>
-                  <td style={{color:'var(--dim)',fontSize:12}}>{fmtDate(ev.date)}</td>
+                  <td style={{color:'var(--dim)',fontSize:12}}>{ev.date ? fmtDate(ev.date) : 'Date TBA'}</td>
                   <td style={{color:'var(--dim)',fontSize:12}}>{ev.location}</td>
                   <td style={{display:'flex',gap:6}}>
                     <button className="btn btn-ghost btn-sm" onClick={()=>handleEdit(ev)}>✏️</button>
