@@ -263,3 +263,22 @@ export async function sendPushNotification(title, body, screen = 'Home') {
   await Promise.allSettled((data.deadTokens || []).map(deletePushToken))
   return data
 }
+
+// ─── Admin accounts (server function; see api/admins.js) ─────────────────────
+async function adminsApi(payload) {
+  const idToken = await auth.currentUser?.getIdToken()
+  if (!idToken) throw new Error('You are signed out. Sign in again.')
+  const res = await fetch('/api/admins', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify(payload),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Request failed')
+  return data
+}
+export const listAdmins      = () => adminsApi({ action: 'list' }).then(d => d.admins)
+export const createAdmin     = (name, email, password) => adminsApi({ action: 'create', name, email, password })
+export const setAdminDisabled = (uid, disabled) => adminsApi({ action: 'setDisabled', uid, disabled })
+export const deleteAdmin     = uid => adminsApi({ action: 'delete', uid })
+export const updateMyProfile = (name, email) => adminsApi({ action: 'updateProfile', name, email })

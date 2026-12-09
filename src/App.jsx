@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, onSnapshot } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import WaveBackground    from './components/WaveBackground'
 import Sidebar           from './components/Sidebar'
@@ -27,44 +27,51 @@ import SiteGalleryPage  from './pages/SiteGalleryPage'
 import SiteContentPage  from './pages/SiteContentPage'
 import SiteLinksPage    from './pages/SiteLinksPage'
 import BusinessesPage   from './pages/BusinessesPage'
+import AdminsPage       from './pages/AdminsPage'
+import ProfilePage      from './pages/ProfilePage'
 
 export default function App() {
   const [user, setUser]       = useState(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [adminInfo, setAdminInfo] = useState(null)  // this admin's record: name, email, role, disabled
   const [checking, setChecking] = useState(true)
   const [netError, setNetError] = useState(false)   // couldn't reach Firebase to verify admin access
   const [attempt, setAttempt]   = useState(0)       // bump to re-run the check
 
   useEffect(() => {
-    // Fires on load and whenever sign-in/sign-out happens. For a signed-in
-    // user we still have to confirm they're in the /admins allowlist —
-    // having a Firebase account isn't the same as being an admin.
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    // Fires on load and whenever sign-in/sign-out happens. A signed-in user must also have a
+    // record in /admins that isn't disabled. We listen live, so disabling an admin kicks
+    // them out straight away instead of at their next page load.
+    let unsubDoc = null
+    const unsubAuth = onAuthStateChanged(auth, (firebaseUser) => {
+      if (unsubDoc) { unsubDoc(); unsubDoc = null }
       setUser(firebaseUser)
       setNetError(false)
-      if (firebaseUser) {
-        try {
-          const snap = await getDoc(doc(db, 'admins', firebaseUser.uid))
-          setIsAdmin(snap.exists())
-        } catch (err) {
-          if (err?.code === 'permission-denied') {
-            // Firestore rules deny this read for non-admins, which throws —
-            // that denial itself means "not an admin".
-            setIsAdmin(false)
+      if (!firebaseUser) { setIsAdmin(false); setAdminInfo(null); setChecking(false); return }
+      unsubDoc = onSnapshot(
+        doc(db, 'admins', firebaseUser.uid),
+        (snap) => {
+          if (snap.metadata.fromCache && !snap.exists()) {
+            // Offline: "no record" here means "couldn't check", not "not an admin".
+            setIsAdmin(false); setAdminInfo(null); setNetError(true)
           } else {
-            // Offline, DNS failure, timeout… we couldn't check, which is not the
-            // same as "not an admin". Keep the session and offer a retry.
-            setIsAdmin(false)
-            setNetError(true)
+            const d = snap.exists() ? snap.data() : null
+            setAdminInfo(d); setIsAdmin(!!d && d.disabled !== true); setNetError(false)
           }
-        }
-      } else {
-        setIsAdmin(false)
-      }
-      setChecking(false)
+          setChecking(false)
+        },
+        (err) => {
+          // permission-denied = the rules say "not an admin"; anything else = couldn't reach Firebase.
+          setIsAdmin(false); setAdminInfo(null)
+          if (err?.code !== 'permission-denied') setNetError(true)
+          setChecking(false)
+        },
+      )
     })
-    return unsubscribe
+    return () => { if (unsubDoc) unsubDoc(); unsubAuth() }
   }, [attempt])
+
+  const role = adminInfo?.role === 'super' ? 'super' : 'admin'
 
   function handleLogout() { signOut(auth) }
   function handleRetry()  { setChecking(true); setAttempt(a => a + 1) }
@@ -116,14 +123,14 @@ export default function App() {
               flex: 1, display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center',
             }}>
-              <h2 style={{ color: '#f0ecff' }}>This account doesn't have admin access</h2>
-              <p style={{ color: '#9b8ec0' }}>Ask an existing admin to add your account to the allowlist.</p>
+              <h2 style={{ color: '#f0ecff' }}>{adminInfo?.disabled ? 'Your admin account has been disabled' : "This account doesn't have admin access"}</h2>
+              <p style={{ color: '#9b8ec0' }}>{adminInfo?.disabled ? 'Contact the super admin if you think this is a mistake.' : 'Ask the super admin to add your account.'}</p>
               <button className="btn btn-gold" onClick={handleLogout}>Sign out</button>
             </div>
           )
           : (
             <>
-              <Sidebar onLogout={handleLogout} />
+              <Sidebar onLogout={handleLogout} role={role} name={adminInfo?.name || user?.displayName || user?.email} />
               <main style={{
                 flex: 1,
                 padding: '24px',
@@ -155,6 +162,8 @@ export default function App() {
                   <Route path="/site-gallery"  element={<SiteGalleryPage />} />
                   <Route path="/site-content"  element={<SiteContentPage />} />
                   <Route path="/site-links"    element={<SiteLinksPage />} />
+                  <Route path="/profile"       element={<ProfilePage info={adminInfo} />} />
+                  <Route path="/admins"        element={role === 'super' ? <AdminsPage /> : <Navigate to="/" />} />
                   <Route path="*"              element={<Navigate to="/" />} />
                 </Routes>
               </main>

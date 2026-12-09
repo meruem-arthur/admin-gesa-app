@@ -27,7 +27,7 @@ const NAV = [
 
 const LOGO_URL = 'https://res.cloudinary.com/df9ns044o/image/upload/v1779677619/gesa-logo_am7hpu.jpg'
 
-export default function Sidebar({ onLogout }) {
+export default function Sidebar({ onLogout, role, name }) {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
   const [open, setOpen]         = useState(false)
 
@@ -76,7 +76,7 @@ export default function Sidebar({ onLogout }) {
           </div>
 
           <nav style={s.nav}>
-            {NAV.map(item => (
+            {[...NAV, ...(role === 'super' ? [{ to: '/admins', icon: '🛡️', label: 'Admins' }] : []), { to: '/profile', icon: '👤', label: 'My Profile' }].map(item => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -90,6 +90,7 @@ export default function Sidebar({ onLogout }) {
             ))}
           </nav>
 
+          {name && <div style={{ fontSize: 11, color: '#9b8ec0', padding: '0 12px 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}{role === 'super' ? ' · Super' : ''}</div>}
           <button style={s.logout} onClick={onLogout}>🚪 Log out</button>
         </aside>
       )}

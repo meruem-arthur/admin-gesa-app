@@ -30,7 +30,9 @@ async function isAdmin(authHeader) {
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/admins/${uid}`,
       { headers: { Authorization: `Bearer ${idToken}` } },
     )
-    return r.ok
+    if (!r.ok) return false
+    const doc = await r.json().catch(() => ({}))
+    return doc?.fields?.disabled?.booleanValue !== true   // disabled admins can't send
   } catch { return false }
 }
 
