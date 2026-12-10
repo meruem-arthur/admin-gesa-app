@@ -19,6 +19,7 @@ const NAV = [
   { to: '/notifications', icon: '🔔', label: 'Notifications'  },
   { to: '/forum',         icon: '💬', label: 'Forum'          },
   { to: '/reports',       icon: '🚩', label: 'Reports'        },
+  { to: '/fair',          icon: '🏆', label: 'Innovation Fair' },
   { to: '/hero-slides',   icon: '🌐', label: 'Site: Hero Slides' },
   { to: '/site-gallery',  icon: '🌐', label: 'Site: Gallery'  },
   { to: '/site-content',  icon: '🌐', label: 'Site: Content'  },

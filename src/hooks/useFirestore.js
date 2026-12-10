@@ -265,10 +265,10 @@ export async function sendPushNotification(title, body, screen = 'Home') {
 }
 
 // ─── Admin accounts (server function; see api/admins.js) ─────────────────────
-async function adminsApi(payload) {
+async function apiCall(path, payload) {
   const idToken = await auth.currentUser?.getIdToken()
   if (!idToken) throw new Error('You are signed out. Sign in again.')
-  const res = await fetch('/api/admins', {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify(payload),
@@ -277,8 +277,13 @@ async function adminsApi(payload) {
   if (!res.ok) throw new Error(data.error || 'Request failed')
   return data
 }
+const adminsApi = payload => apiCall('/api/admins', payload)
 export const listAdmins      = () => adminsApi({ action: 'list' }).then(d => d.admins)
 export const createAdmin     = (name, email, password) => adminsApi({ action: 'create', name, email, password })
 export const setAdminDisabled = (uid, disabled) => adminsApi({ action: 'setDisabled', uid, disabled })
 export const deleteAdmin     = uid => adminsApi({ action: 'delete', uid })
 export const updateMyProfile = (name, email) => adminsApi({ action: 'updateProfile', name, email })
+
+// ─── Geomatic Innovation Fair registrations (api/fair-registrations.js) ──────
+export const listFairRegistrations  = () => apiCall('/api/fair-registrations', { action: 'list' }).then(d => d.rows)
+export const deleteFairRegistration = form_id => apiCall('/api/fair-registrations', { action: 'delete', form_id })

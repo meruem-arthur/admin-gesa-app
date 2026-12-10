@@ -52,3 +52,11 @@ Then, everywhere your existing rules check admin status (for example
 - Give them the email + temporary password; they change it in **My Profile**.
 - **Disable** locks them out at once. **Delete** only appears after they're disabled.
 - Other admins don't see the Admins page, and the server refuses their requests even if they try.
+
+## Innovation Fair page (sidebar → Innovation Fair)
+Shows the Geomatic Innovation Fair registrations (list, search, filter, export CSV, delete). It reads the
+fair's Postgres database through `api/fair-registrations.js`, and only signed-in, active admins can use it.
+
+Add one more Vercel environment variable to this admin project, then redeploy:
+
+    FAIR_DATABASE_URL = the same connection string the fair registration site uses as DATABASE_URL
