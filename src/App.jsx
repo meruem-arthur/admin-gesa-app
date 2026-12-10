@@ -30,6 +30,7 @@ import BusinessesPage   from './pages/BusinessesPage'
 import AdminsPage       from './pages/AdminsPage'
 import ProfilePage      from './pages/ProfilePage'
 import FairPage         from './pages/FairPage'
+import FairTeamPage     from './pages/FairTeamPage'
 
 export default function App() {
   const [user, setUser]       = useState(null)
@@ -163,6 +164,7 @@ export default function App() {
                   <Route path="/site-gallery"  element={<SiteGalleryPage />} />
                   <Route path="/site-content"  element={<SiteContentPage />} />
                   <Route path="/site-links"    element={<SiteLinksPage />} />
+                  <Route path="/fair-team"     element={<FairTeamPage />} />
                   <Route path="/fair"          element={<FairPage />} />
                   <Route path="/profile"       element={<ProfilePage info={adminInfo} />} />
                   <Route path="/admins"        element={role === 'super' ? <AdminsPage /> : <Navigate to="/" />} />

@@ -67,7 +67,7 @@ export default function FairPage() {
     const blob = new Blob(['\ufeff' + lines.map(l => l.map(csvCell).join(',')).join('\n')], { type: 'text/csv' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `GIF2026_Registrations_${new Date().toISOString().slice(0, 10)}.csv`
+    a.download = `GIF_Registrations_${new Date().toISOString().slice(0, 10)}.csv`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -79,7 +79,7 @@ export default function FairPage() {
     <div>
       {Toast}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 6 }}>
-        <h1 style={s.title}>🏆 Geomatic Innovation Fair 2026</h1>
+        <h1 style={s.title}>🏆 Geomatic Innovation Fair</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-ghost btn-sm" onClick={() => load()}>↻ Refresh</button>
           <button className="btn btn-gold btn-sm" onClick={exportCSV} disabled={!rows.length}>⬇ Export CSV</button>

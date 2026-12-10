@@ -287,3 +287,9 @@ export const updateMyProfile = (name, email) => adminsApi({ action: 'updateProfi
 // ─── Geomatic Innovation Fair registrations (api/fair-registrations.js) ──────
 export const listFairRegistrations  = () => apiCall('/api/fair-registrations', { action: 'list' }).then(d => d.rows)
 export const deleteFairRegistration = form_id => apiCall('/api/fair-registrations', { action: 'delete', form_id })
+
+// ─── Fair team shown on the fair's About page (api/fair-executives.js) ───────
+const teamApi = payload => apiCall('/api/fair-executives', payload)
+export const listFairTeam         = () => teamApi({ action: 'list' }).then(d => d.rows)
+export const saveFairTeamMember   = m => teamApi({ action: 'save', ...m })
+export const deleteFairTeamMember = id => teamApi({ action: 'delete', id })
